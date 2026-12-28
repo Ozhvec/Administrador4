@@ -1,0 +1,1096 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Administrador Virtual - Condominio</title>
+<style>
+:root {
+  --bg: #f4f6f9; --card: #ffffff; --text: #1a1a2e; --primary: #2563eb;
+  --primary-dark: #1e40af; --border: #e5e7eb; --success: #10b981;
+  --danger: #ef4444; --warning: #f59e0b; --muted: #6b7280;
+}
+[data-theme="dark"] {
+  --bg: #0f172a; --card: #1e293b; --text: #e2e8f0; --primary: #3b82f6;
+  --primary-dark: #60a5fa; --border: #334155; --success: #34d399;
+  --danger: #f87171; --warning: #fbbf24; --muted: #94a3b8;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  background: var(--bg); color: var(--text); transition: all 0.3s;
+  min-height: 100vh;
+}
+.header {
+  background: var(--card); padding: 1rem 2rem; box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+  display: flex; justify-content: space-between; align-items: center;
+  position: sticky; top: 0; z-index: 100;
+}
+.header h1 { font-size: 1.3rem; color: var(--primary); }
+.header-actions { display: flex; gap: 0.5rem; align-items: center; }
+.btn {
+  padding: 0.5rem 1rem; border: none; border-radius: 8px; cursor: pointer;
+  font-weight: 500; transition: all 0.2s; font-size: 0.9rem;
+}
+.btn-primary { background: var(--primary); color: white; }
+.btn-primary:hover { background: var(--primary-dark); }
+.btn-success { background: var(--success); color: white; }
+.btn-danger { background: var(--danger); color: white; }
+.btn-warning { background: var(--warning); color: white; }
+.btn-outline { background: transparent; border: 1px solid var(--border); color: var(--text); }
+.btn-sm { padding: 0.3rem 0.7rem; font-size: 0.8rem; }
+.container { max-width: 1200px; margin: 0 auto; padding: 1.5rem; }
+.login-screen {
+  display: flex; justify-content: center; align-items: center;
+  min-height: 100vh; padding: 1rem;
+}
+.login-box {
+  background: var(--card); padding: 2.5rem; border-radius: 16px;
+  box-shadow: 0 10px 40px rgba(0,0,0,0.1); max-width: 400px; width: 100%;
+  text-align: center;
+}
+.login-box h2 { margin-bottom: 0.5rem; color: var(--primary); }
+.login-box p { color: var(--muted); margin-bottom: 1.5rem; font-size: 0.9rem; }
+.form-group { margin-bottom: 1rem; text-align: left; }
+.form-group label { display: block; margin-bottom: 0.4rem; font-size: 0.85rem; font-weight: 500; }
+.form-group input, .form-group select, .form-group textarea {
+  width: 100%; padding: 0.7rem; border: 1px solid var(--border);
+  border-radius: 8px; background: var(--bg); color: var(--text);
+  font-size: 0.95rem;
+}
+.form-group input:focus, .form-group select:focus {
+  outline: none; border-color: var(--primary);
+}
+.tabs {
+  display: flex; gap: 0.5rem; margin-bottom: 1.5rem;
+  border-bottom: 2px solid var(--border); overflow-x: auto;
+}
+.tab {
+  padding: 0.7rem 1.2rem; cursor: pointer; border: none; background: none;
+  color: var(--muted); font-weight: 500; border-bottom: 2px solid transparent;
+  margin-bottom: -2px; white-space: nowrap;
+}
+.tab.active { color: var(--primary); border-bottom-color: var(--primary); }
+.card {
+  background: var(--card); border-radius: 12px; padding: 1.5rem;
+  margin-bottom: 1rem; box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+}
+.stats-grid {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 1rem; margin-bottom: 1.5rem;
+}
+.stat-card {
+  background: var(--card); padding: 1.2rem; border-radius: 12px;
+  border-left: 4px solid var(--primary);
+}
+.stat-card.success { border-left-color: var(--success); }
+.stat-card.danger { border-left-color: var(--danger); }
+.stat-card.warning { border-left-color: var(--warning); }
+.stat-card.info { border-left-color: #8b5cf6; }
+.stat-value { font-size: 1.6rem; font-weight: 700; margin: 0.3rem 0; }
+.stat-label { color: var(--muted); font-size: 0.85rem; }
+table { width: 100%; border-collapse: collapse; }
+th, td { padding: 0.7rem; text-align: left; border-bottom: 1px solid var(--border); }
+th { background: var(--bg); font-size: 0.85rem; color: var(--muted); }
+.badge {
+  display: inline-block; padding: 0.2rem 0.6rem; border-radius: 12px;
+  font-size: 0.75rem; font-weight: 500;
+}
+.badge-success { background: var(--success); color: white; }
+.badge-danger { background: var(--danger); color: white; }
+.badge-warning { background: var(--warning); color: white; }
+.badge-info { background: #8b5cf6; color: white; }
+.modal {
+  display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+  background: rgba(0,0,0,0.5); z-index: 1000; justify-content: center;
+  align-items: center; padding: 1rem;
+}
+.modal.active { display: flex; }
+.modal-content {
+  background: var(--card); border-radius: 16px; padding: 2rem;
+  max-width: 600px; width: 100%; max-height: 90vh; overflow-y: auto;
+}
+.modal-header {
+  display: flex; justify-content: space-between; align-items: center;
+  margin-bottom: 1.5rem;
+}
+.close-btn {
+  background: none; border: none; font-size: 1.5rem; cursor: pointer;
+  color: var(--muted);
+}
+.hidden { display: none; }
+.report-preview {
+  background: var(--bg); padding: 1rem; border-radius: 8px;
+  font-family: monospace; font-size: 0.85rem; white-space: pre-wrap;
+  max-height: 400px; overflow-y: auto; margin: 1rem 0;
+  border: 1px solid var(--border);
+}
+.info-box {
+  background: rgba(37, 99, 235, 0.1); border-left: 4px solid var(--primary);
+  padding: 0.8rem; border-radius: 6px; margin-bottom: 1rem;
+  font-size: 0.85rem; color: var(--text);
+}
+.warning-box {
+  background: rgba(245, 158, 11, 0.1); border-left: 4px solid var(--warning);
+  padding: 0.8rem; border-radius: 6px; margin-bottom: 1rem;
+  font-size: 0.85rem; color: var(--text);
+}
+.success-box {
+  background: rgba(16, 185, 129, 0.1); border-left: 4px solid var(--success);
+  padding: 0.8rem; border-radius: 6px; margin-bottom: 1rem;
+  font-size: 0.85rem; color: var(--text);
+}
+.cuota-actual-banner {
+  background: linear-gradient(135deg, #8b5cf6, #6366f1);
+  color: white; padding: 0.8rem 1.2rem; border-radius: 10px;
+  margin-bottom: 1rem; display: flex; justify-content: space-between;
+  align-items: center; flex-wrap: wrap; gap: 0.5rem;
+}
+.cuota-actual-banner strong { font-size: 1.3rem; }
+.toast {
+  position: fixed; bottom: 2rem; right: 2rem;
+  background: var(--success); color: white;
+  padding: 1rem 1.5rem; border-radius: 8px;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+  z-index: 2000; opacity: 0; transform: translateY(20px);
+  transition: all 0.3s; max-width: 350px;
+}
+.toast.show { opacity: 1; transform: translateY(0); }
+.toast.error { background: var(--danger); }
+@media (max-width: 600px) {
+  .header { padding: 1rem; }
+  .header h1 { font-size: 1rem; }
+  .container { padding: 1rem; }
+  table { font-size: 0.85rem; }
+  th, td { padding: 0.5rem; }
+  .stat-value { font-size: 1.3rem; }
+}
+</style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<div id="loginScreen" class="login-screen">
+  <div class="login-box">
+    <h2>🏢 Administrador Virtual</h2>
+    <p>Contabilidad del Condominio</p>
+    <div class="form-group">
+      <label>Contraseña de Administrador</label>
+      <input type="password" id="loginPassword" placeholder="Ingresa la contraseña" onkeypress="if(event.key==='Enter')login()">
+    </div>
+    <button class="btn btn-primary" style="width:100%" onclick="login()">Ingresar</button>
+    <p id="loginError" style="color:var(--danger);margin-top:1rem;display:none">❌ Contraseña incorrecta</p>
+    <p style="margin-top:1.5rem;font-size:0.75rem;color:var(--muted)">
+      Contraseña por defecto: <b>admin123</b>
+    </p>
+  </div>
+</div>
+
+<!-- APP -->
+<div id="mainApp" class="hidden">
+  <div class="header">
+    <h1>🏢 Administrador Virtual</h1>
+    <div class="header-actions">
+      <button class="btn btn-outline btn-sm" onclick="toggleTheme()">🌓 Tema</button>
+      <button class="btn btn-outline btn-sm" onclick="logout()">🚪 Salir</button>
+    </div>
+  </div>
+
+  <div class="container">
+    <div class="tabs">
+      <button class="tab active" onclick="showTab('dashboard', this)">📊 Dashboard</button>
+      <button class="tab" onclick="showTab('condominos', this)">👥 Condóminos</button>
+      <button class="tab" onclick="showTab('cuotas', this)">💰 Cuotas</button>
+      <button class="tab" onclick="showTab('gastos', this)">💸 Gastos</button>
+      <button class="tab" onclick="showTab('reportes', this)">📄 Reportes</button>
+      <button class="tab" onclick="showTab('config', this)">⚙️ Configuración</button>
+    </div>
+
+    <!-- DASHBOARD -->
+    <div id="dashboard" class="tab-content">
+      <div class="cuota-actual-banner">
+        <div>
+          💎 Cuota mensual actual
+          <div style="font-size:0.8rem;opacity:0.9">Cámbiala en Configuración</div>
+        </div>
+        <strong id="cuotaActualBanner">$0</strong>
+      </div>
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div class="stat-label">Total Condóminos</div>
+          <div class="stat-value" id="statCondominos">0</div>
+        </div>
+        <div class="stat-card success">
+          <div class="stat-label">Recaudado este mes</div>
+          <div class="stat-value" id="statRecaudado">$0</div>
+        </div>
+        <div class="stat-card danger">
+          <div class="stat-label">Adeudos totales</div>
+          <div class="stat-value" id="statAdeudos">$0</div>
+        </div>
+        <div class="stat-card warning">
+          <div class="stat-label">Gastos este mes</div>
+          <div class="stat-value" id="statGastos">$0</div>
+        </div>
+      </div>
+      <div class="card">
+        <h3 style="margin-bottom:1rem">📋 Últimos movimientos</h3>
+        <div id="ultimosMovimientos">Sin movimientos recientes</div>
+      </div>
+    </div>
+
+    <!-- CONDOMINOS -->
+    <div id="condominos" class="tab-content hidden">
+      <div class="card">
+        <div class="info-box">
+          💡 <b>Tip:</b> La cuota mensual actual es <b id="cuotaInfoBox">$0</b>. Puedes editar el adeudo de cada condómino haciendo clic en "💰 Adeudo".
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem">
+          <h3>👥 Condóminos</h3>
+          <button class="btn btn-primary btn-sm" onclick="openModal('modalCondomino')">+ Agregar</button>
+        </div>
+        <div style="overflow-x:auto">
+          <table id="tablaCondominos">
+            <thead><tr><th>Unidad</th><th>Nombre</th><th>Email</th><th>Teléfono</th><th>Cuota</th><th>Adeudo</th><th>Acciones</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- CUOTAS -->
+    <div id="cuotas" class="tab-content hidden">
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem">
+          <h3>💰 Registro de Cuotas</h3>
+          <button class="btn btn-primary btn-sm" onclick="openModal('modalCuota')">+ Registrar pago</button>
+        </div>
+        <div style="overflow-x:auto">
+          <table id="tablaCuotas">
+            <thead><tr><th>Fecha</th><th>Condómino</th><th>Monto</th><th>Mes</th><th>Notas</th><th>Acciones</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- GASTOS -->
+    <div id="gastos" class="tab-content hidden">
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem">
+          <h3>💸 Gastos Generales</h3>
+          <button class="btn btn-primary btn-sm" onclick="openModal('modalGasto')">+ Registrar gasto</button>
+        </div>
+        <div style="overflow-x:auto">
+          <table id="tablaGastos">
+            <thead><tr><th>Fecha</th><th>Concepto</th><th>Categoría</th><th>Monto</th><th>Acciones</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- REPORTES -->
+    <div id="reportes" class="tab-content hidden">
+      <div class="card">
+        <h3 style="margin-bottom:1rem">📧 Reporte al Supervisor</h3>
+        
+        <div id="supervisorStatus"></div>
+        
+        <div class="info-box">
+          💡 <b>¿Cómo enviar el reporte?</b><br>
+          1️⃣ <b>Ver reporte:</b> Genera y revisa el contenido<br>
+          2️⃣ <b>Copiar:</b> Copia al portapapeles y pégalo en Gmail, Outlook, WhatsApp<br>
+          3️⃣ <b>Descargar:</b> Guárdalo como archivo .txt para adjuntar<br>
+          4️⃣ <b>Enviar directo:</b> Abre tu cliente de correo (si está configurado)
+        </div>
+
+        <div style="display:flex;gap:0.5rem;flex-wrap:wrap;margin-bottom:1rem">
+          <button class="btn btn-primary" onclick="verReporteSupervisor()">👁️ Ver reporte</button>
+          <button class="btn btn-success" onclick="copiarReporteSupervisor()">📋 Copiar al portapapeles</button>
+          <button class="btn btn-warning" onclick="descargarReporteSupervisor()">📄 Descargar como TXT</button>
+          <button class="btn btn-outline" onclick="enviarReporteSupervisor()">📧 Abrir en correo</button>
+        </div>
+        
+        <div id="reporteSupervisorPreview" class="report-preview hidden"></div>
+      </div>
+
+      <div class="card">
+        <h3 style="margin-bottom:1rem">📄 Reporte Individual a Condómino</h3>
+        <div class="form-group">
+          <label>Seleccionar Condómino</label>
+          <select id="selectCondominoReporte"></select>
+        </div>
+        <div style="display:flex;gap:0.5rem;flex-wrap:wrap">
+          <button class="btn btn-primary" onclick="generarReporte()">📊 Generar</button>
+          <button class="btn btn-success" onclick="copiarReporte()">📋 Copiar</button>
+          <button class="btn btn-outline" onclick="descargarReporte()">📄 Descargar TXT</button>
+          <button class="btn btn-outline" onclick="enviarEmail()">📧 Email</button>
+          <button class="btn btn-outline" onclick="enviarWhatsApp()">💬 WhatsApp</button>
+        </div>
+        <div id="reportePreview" class="report-preview hidden"></div>
+      </div>
+
+      <div class="card">
+        <h3 style="margin-bottom:1rem">📈 Exportar Datos</h3>
+        <div style="display:flex;gap:0.5rem;flex-wrap:wrap">
+          <button class="btn btn-outline" onclick="exportarCSV()">📥 Exportar CSV</button>
+          <button class="btn btn-outline" onclick="exportarJSON()">📥 Exportar JSON (respaldo)</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- CONFIGURACION -->
+    <div id="config" class="tab-content hidden">
+      <div class="card">
+        <h3 style="margin-bottom:1rem">⚙️ Configuración General</h3>
+        
+        <div class="success-box">
+          💎 <b>Cuota mensual actual:</b> <span id="configCuotaActual">$0</span><br>
+          <small>Este valor se reflejará automáticamente en el Dashboard, tablas y reportes.</small>
+        </div>
+        
+        <div class="form-group">
+          <label>Nombre del Condominio</label>
+          <input type="text" id="configNombre" placeholder="Ej: Residencial Las Palmas">
+        </div>
+        <div class="form-group">
+          <label>💎 Cuota mensual ($) — <span style="color:var(--primary)">valor actual visible arriba</span></label>
+          <input type="number" id="configCuota" placeholder="1000" min="0">
+        </div>
+        <div class="form-group">
+          <label>📧 Email del Supervisor (para reportes)</label>
+          <input type="email" id="configSupervisor" placeholder="supervisor@correo.com">
+        </div>
+        <div class="form-group">
+          <label>Nombre del Supervisor</label>
+          <input type="text" id="configNombreSupervisor" placeholder="Ej: Juan Pérez">
+        </div>
+        <div class="form-group">
+          <label>Nueva contraseña de administrador</label>
+          <input type="password" id="configPassword" placeholder="Dejar vacío para no cambiar">
+        </div>
+        <button class="btn btn-primary" onclick="guardarConfig()">💾 Guardar cambios</button>
+      </div>
+      <div class="card">
+        <h3 style="margin-bottom:1rem">🗄️ Respaldo de Datos</h3>
+        <div style="display:flex;gap:0.5rem;flex-wrap:wrap">
+          <button class="btn btn-outline" onclick="exportarJSON()">📤 Descargar respaldo</button>
+          <button class="btn btn-outline" onclick="document.getElementById('importFile').click()">📥 Importar respaldo</button>
+          <input type="file" id="importFile" accept=".json" style="display:none" onchange="importarJSON(event)">
+          <button class="btn btn-danger" onclick="borrarTodo()">🗑️ Borrar todo</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MODALES -->
+<div id="modalCondomino" class="modal">
+  <div class="modal-content">
+    <div class="modal-header">
+      <h3>Agregar Condómino</h3>
+      <button class="close-btn" onclick="closeModal('modalCondomino')">×</button>
+    </div>
+    <div class="form-group"><label>Unidad/Depto</label><input type="text" id="cUnidad"></div>
+    <div class="form-group"><label>Nombre completo</label><input type="text" id="cNombre"></div>
+    <div class="form-group"><label>Email</label><input type="email" id="cEmail"></div>
+    <div class="form-group"><label>Teléfono (WhatsApp)</label><input type="tel" id="cTelefono"></div>
+    <div class="form-group">
+      <label>Adeudo inicial ($)</label>
+      <input type="number" id="cAdeudo" value="0" min="0">
+      <small style="color:var(--muted);font-size:0.75rem">Si es nuevo, déjalo en 0. Si ya debe algo, ingresa el monto real.</small>
+    </div>
+    <button class="btn btn-primary" style="width:100%" onclick="guardarCondomino()">Guardar</button>
+  </div>
+</div>
+
+<div id="modalEditarAdeudo" class="modal">
+  <div class="modal-content">
+    <div class="modal-header">
+      <h3>Editar Adeudo</h3>
+      <button class="close-btn" onclick="closeModal('modalEditarAdeudo')">×</button>
+    </div>
+    <p id="infoAdeudo" style="margin-bottom:1rem;color:var(--muted)"></p>
+    <div class="form-group">
+      <label>Nuevo adeudo ($)</label>
+      <input type="number" id="nuevoAdeudo" min="0">
+    </div>
+    <div class="form-group">
+      <label>Motivo del ajuste</label>
+      <input type="text" id="motivoAdeudo" placeholder="Ej: Ajuste inicial, recargo por mora, etc.">
+    </div>
+    <button class="btn btn-primary" style="width:100%" onclick="guardarAdeudo()">Guardar</button>
+  </div>
+</div>
+
+<div id="modalCuota" class="modal">
+  <div class="modal-content">
+    <div class="modal-header">
+      <h3>Registrar Pago de Cuota</h3>
+      <button class="close-btn" onclick="closeModal('modalCuota')">×</button>
+    </div>
+    <div class="info-box">
+      💡 La cuota mensual actual es <b id="cuotaInfoModal">$0</b>. Se sugiere como monto por defecto.
+    </div>
+    <div class="form-group">
+      <label>Condómino</label>
+      <select id="qCondomino" onchange="sugerirMontoPago()"></select>
+    </div>
+    <div class="form-group">
+      <label>Monto ($)</label>
+      <input type="number" id="qMonto" min="0">
+      <small style="color:var(--muted);font-size:0.75rem">Se sugiere la cuota mensual actual. Puedes modificarlo.</small>
+    </div>
+    <div class="form-group"><label>Mes/Año</label><input type="month" id="qMes"></div>
+    <div class="form-group"><label>Fecha de pago</label><input type="date" id="qFecha"></div>
+    <div class="form-group"><label>Notas</label><textarea id="qNotas" rows="2"></textarea></div>
+    <button class="btn btn-primary" style="width:100%" onclick="guardarCuota()">Guardar</button>
+  </div>
+</div>
+
+<div id="modalGasto" class="modal">
+  <div class="modal-content">
+    <div class="modal-header">
+      <h3>Registrar Gasto</h3>
+      <button class="close-btn" onclick="closeModal('modalGasto')">×</button>
+    </div>
+    <div class="form-group"><label>Concepto</label><input type="text" id="gConcepto"></div>
+    <div class="form-group"><label>Categoría</label>
+      <select id="gCategoria">
+        <option>Mantenimiento</option><option>Limpieza</option><option>Seguridad</option>
+        <option>Servicios (agua/luz)</option><option>Reparaciones</option><option>Otros</option>
+      </select>
+    </div>
+    <div class="form-group"><label>Monto</label><input type="number" id="gMonto"></div>
+    <div class="form-group"><label>Fecha</label><input type="date" id="gFecha"></div>
+    <button class="btn btn-primary" style="width:100%" onclick="guardarGasto()">Guardar</button>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div id="toast" class="toast"></div>
+
+<script>
+// ===== ESTADO =====
+let state = {
+  config: { 
+    nombre: 'Mi Condominio', 
+    cuota: 1000, 
+    password: 'admin321',
+    emailSupervisor: '',
+    nombreSupervisor: ''
+  },
+  condominos: [],
+  cuotas: [],
+  gastos: []
+};
+
+let condominoEditandoId = null;
+let reporteSupervisorActual = '';
+
+function loadState() {
+  const saved = localStorage.getItem('adminCondominio');
+  if (saved) state = JSON.parse(saved);
+  state.condominos.forEach(c => {
+    if (c.adeudo === undefined) c.adeudo = 0;
+  });
+  // Asegurar que la cuota sea un número válido
+  if (!state.config.cuota || isNaN(state.config.cuota)) state.config.cuota = 1000;
+}
+function saveState() {
+  localStorage.setItem('adminCondominio', JSON.stringify(state));
+}
+
+// ===== TOAST =====
+function showToast(msg, isError = false) {
+  const toast = document.getElementById('toast');
+  toast.textContent = msg;
+  toast.className = 'toast show' + (isError ? ' error' : '');
+  setTimeout(() => toast.classList.remove('show'), 3500);
+}
+
+// ===== LOGIN =====
+function login() {
+  const pwd = document.getElementById('loginPassword').value;
+  if (pwd === state.config.password) {
+    document.getElementById('loginScreen').classList.add('hidden');
+    document.getElementById('mainApp').classList.remove('hidden');
+    document.getElementById('loginError').style.display = 'none';
+    renderAll();
+  } else {
+    document.getElementById('loginError').style.display = 'block';
+  }
+}
+function logout() {
+  document.getElementById('mainApp').classList.add('hidden');
+  document.getElementById('loginScreen').classList.remove('hidden');
+  document.getElementById('loginPassword').value = '';
+}
+
+// ===== TEMA =====
+function toggleTheme() {
+  const current = document.documentElement.getAttribute('data-theme');
+  const next = current === 'dark' ? 'light' : 'dark';
+  document.documentElement.setAttribute('data-theme', next);
+  localStorage.setItem('theme', next);
+}
+
+// ===== TABS =====
+function showTab(id, btn) {
+  document.querySelectorAll('.tab-content').forEach(t => t.classList.add('hidden'));
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.getElementById(id).classList.remove('hidden');
+  btn.classList.add('active');
+  if (id === 'reportes') renderSupervisorStatus();
+}
+
+// ===== MODALES =====
+function openModal(id) {
+  document.getElementById(id).classList.add('active');
+  if (id === 'modalCuota') {
+    llenarSelectCondominos('qCondomino');
+    document.getElementById('cuotaInfoModal').textContent = '$' + state.config.cuota.toLocaleString();
+    // Sugerir mes y fecha actuales
+    const hoy = new Date();
+    document.getElementById('qMes').value = hoy.toISOString().slice(0,7);
+    document.getElementById('qFecha').value = hoy.toISOString().slice(0,10);
+    // Sugerir monto = cuota actual
+    document.getElementById('qMonto').value = state.config.cuota;
+  }
+}
+function closeModal(id) { document.getElementById(id).classList.remove('active'); }
+
+// ===== SUGERIR MONTO AL CAMBIAR CONDOMINO =====
+function sugerirMontoPago() {
+  // Siempre sugerir la cuota actual al cambiar de condómino
+  document.getElementById('qMonto').value = state.config.cuota;
+}
+
+// ===== CONDOMINOS =====
+function guardarCondomino() {
+  const c = {
+    id: Date.now(),
+    unidad: document.getElementById('cUnidad').value,
+    nombre: document.getElementById('cNombre').value,
+    email: document.getElementById('cEmail').value,
+    telefono: document.getElementById('cTelefono').value,
+    adeudo: parseFloat(document.getElementById('cAdeudo').value) || 0
+  };
+  if (!c.unidad || !c.nombre) return alert('Unidad y nombre son obligatorios');
+  state.condominos.push(c);
+  saveState(); closeModal('modalCondomino'); renderAll();
+  ['cUnidad','cNombre','cEmail','cTelefono'].forEach(id => document.getElementById(id).value = '');
+  document.getElementById('cAdeudo').value = '0';
+  showToast('✅ Condómino agregado');
+}
+function eliminarCondomino(id) {
+  if (!confirm('¿Eliminar este condómino?')) return;
+  state.condominos = state.condominos.filter(c => c.id !== id);
+  saveState(); renderAll();
+  showToast('🗑️ Condómino eliminado');
+}
+function abrirEditarAdeudo(id) {
+  const c = state.condominos.find(x => x.id === id);
+  if (!c) return;
+  condominoEditandoId = id;
+  document.getElementById('infoAdeudo').textContent = `${c.unidad} - ${c.nombre}`;
+  document.getElementById('nuevoAdeudo').value = c.adeudo;
+  document.getElementById('motivoAdeudo').value = '';
+  openModal('modalEditarAdeudo');
+}
+function guardarAdeudo() {
+  const c = state.condominos.find(x => x.id === condominoEditandoId);
+  if (!c) return;
+  const nuevo = parseFloat(document.getElementById('nuevoAdeudo').value);
+  const motivo = document.getElementById('motivoAdeudo').value || 'Ajuste manual';
+  if (isNaN(nuevo) || nuevo < 0) return alert('Monto inválido');
+  
+  const anterior = c.adeudo;
+  c.adeudo = nuevo;
+  
+  state.cuotas.push({
+    id: Date.now(),
+    condominoId: c.id,
+    monto: anterior - nuevo,
+    mes: new Date().toISOString().slice(0,7),
+    fecha: new Date().toISOString().slice(0,10),
+    notas: `[Ajuste] ${motivo} (antes: $${anterior}, ahora: $${nuevo})`,
+    esAjuste: true
+  });
+  
+  saveState(); closeModal('modalEditarAdeudo'); renderAll();
+  showToast('✅ Adeudo actualizado');
+}
+function llenarSelectCondominos(selectId) {
+  const sel = document.getElementById(selectId);
+  sel.innerHTML = '<option value="">-- Seleccionar --</option>' +
+    state.condominos.map(c => `<option value="${c.id}">${c.unidad} - ${c.nombre}</option>`).join('');
+}
+
+// ===== CUOTAS =====
+function guardarCuota() {
+  const condominoId = parseInt(document.getElementById('qCondomino').value);
+  const monto = parseFloat(document.getElementById('qMonto').value);
+  const mes = document.getElementById('qMes').value;
+  const fecha = document.getElementById('qFecha').value;
+  const notas = document.getElementById('qNotas').value;
+  
+  if (!condominoId || !monto || !fecha) return alert('Completa todos los campos');
+  
+  const q = { id: Date.now(), condominoId, monto, mes, fecha, notas, esAjuste: false };
+  state.cuotas.push(q);
+  
+  const c = state.condominos.find(x => x.id === condominoId);
+  if (c) c.adeudo = Math.max(0, c.adeudo - monto);
+  
+  saveState(); closeModal('modalCuota'); renderAll();
+  showToast(`✅ Pago de $${monto.toLocaleString()} registrado`);
+}
+function eliminarCuota(id) {
+  if (!confirm('¿Eliminar este pago? El adeudo NO se restaurará automáticamente.')) return;
+  state.cuotas = state.cuotas.filter(c => c.id !== id);
+  saveState(); renderAll();
+  showToast('🗑️ Pago eliminado');
+}
+
+// ===== GASTOS =====
+function guardarGasto() {
+  const g = {
+    id: Date.now(),
+    concepto: document.getElementById('gConcepto').value,
+    categoria: document.getElementById('gCategoria').value,
+    monto: parseFloat(document.getElementById('gMonto').value),
+    fecha: document.getElementById('gFecha').value
+  };
+  if (!g.concepto || !g.monto || !g.fecha) return alert('Completa todos los campos');
+  state.gastos.push(g);
+  saveState(); closeModal('modalGasto'); renderAll();
+  showToast('✅ Gasto registrado');
+}
+function eliminarGasto(id) {
+  if (!confirm('¿Eliminar este gasto?')) return;
+  state.gastos = state.gastos.filter(g => g.id !== id);
+  saveState(); renderAll();
+  showToast('🗑️ Gasto eliminado');
+}
+
+// ===== HELPERS =====
+function getNombreCondomino(id) {
+  const c = state.condominos.find(x => x.id === id);
+  return c ? `${c.unidad} - ${c.nombre}` : 'Desconocido';
+}
+
+// ===== RENDER =====
+function renderAll() {
+  renderDashboard(); renderCondominos(); renderCuotas(); renderGastos();
+  llenarSelectCondominos('selectCondominoReporte');
+  document.getElementById('configNombre').value = state.config.nombre;
+  document.getElementById('configCuota').value = state.config.cuota;
+  document.getElementById('configSupervisor').value = state.config.emailSupervisor || '';
+  document.getElementById('configNombreSupervisor').value = state.config.nombreSupervisor || '';
+  // Actualizar indicadores de cuota visible
+  actualizarIndicadoresCuota();
+}
+
+function actualizarIndicadoresCuota() {
+  const cuota = state.config.cuota;
+  const cuotaTxt = '$' + cuota.toLocaleString();
+  document.getElementById('cuotaActualBanner').textContent = cuotaTxt;
+  document.getElementById('cuotaInfoBox').textContent = cuotaTxt;
+  document.getElementById('configCuotaActual').textContent = cuotaTxt;
+}
+
+function renderDashboard() {
+  document.getElementById('statCondominos').textContent = state.condominos.length;
+  const mesActual = new Date().toISOString().slice(0,7);
+  const recaudado = state.cuotas.filter(c => !c.esAjuste && c.fecha.startsWith(mesActual)).reduce((s,c)=>s+c.monto,0);
+  const gastos = state.gastos.filter(g => g.fecha.startsWith(mesActual)).reduce((s,g)=>s+g.monto,0);
+  const adeudos = state.condominos.reduce((s,c)=>s+c.adeudo,0);
+  document.getElementById('statRecaudado').textContent = '$'+recaudado.toLocaleString();
+  document.getElementById('statGastos').textContent = '$'+gastos.toLocaleString();
+  document.getElementById('statAdeudos').textContent = '$'+adeudos.toLocaleString();
+  
+  const ultimos = [...state.cuotas].sort((a,b)=>b.fecha.localeCompare(a.fecha)).slice(0,5);
+  document.getElementById('ultimosMovimientos').innerHTML = ultimos.length ?
+    '<ul style="list-style:none">' + ultimos.map(c => {
+      const icono = c.esAjuste ? '⚙️' : '✅';
+      return `<li style="padding:0.5rem 0;border-bottom:1px solid var(--border)">
+        ${icono} ${getNombreCondomino(c.condominoId)} - $${Math.abs(c.monto).toLocaleString()} (${c.fecha})
+        ${c.notas ? '<br><small style="color:var(--muted)">'+c.notas+'</small>' : ''}
+      </li>`;
+    }).join('') + '</ul>' : 'Sin movimientos recientes';
+}
+function renderCondominos() {
+  const tbody = document.querySelector('#tablaCondominos tbody');
+  tbody.innerHTML = state.condominos.map(c => {
+    return `<tr>
+      <td><b>${c.unidad}</b></td><td>${c.nombre}</td>
+      <td>${c.email||'-'}</td><td>${c.telefono||'-'}</td>
+      <td><span class="badge badge-info">$${state.config.cuota.toLocaleString()}</span></td>
+      <td><span class="badge ${c.adeudo>0?'badge-danger':'badge-success'}">$${c.adeudo.toLocaleString()}</span></td>
+      <td>
+        <button class="btn btn-warning btn-sm" onclick="abrirEditarAdeudo(${c.id})">💰 Adeudo</button>
+        <button class="btn btn-danger btn-sm" onclick="eliminarCondomino(${c.id})">🗑️</button>
+      </td>
+    </tr>`;
+  }).join('');
+}
+function renderCuotas() {
+  const tbody = document.querySelector('#tablaCuotas tbody');
+  tbody.innerHTML = state.cuotas.sort((a,b)=>b.fecha.localeCompare(a.fecha)).map(c =>
+    `<tr>
+      <td>${c.fecha}</td><td>${getNombreCondomino(c.condominoId)}</td>
+      <td>$${c.monto.toLocaleString()}</td><td>${c.mes||'-'}</td>
+      <td>${c.notas||'-'}</td>
+      <td><button class="btn btn-danger btn-sm" onclick="eliminarCuota(${c.id})">🗑️</button></td>
+    </tr>`).join('');
+}
+function renderGastos() {
+  const tbody = document.querySelector('#tablaGastos tbody');
+  tbody.innerHTML = state.gastos.sort((a,b)=>b.fecha.localeCompare(a.fecha)).map(g =>
+    `<tr>
+      <td>${g.fecha}</td><td>${g.concepto}</td><td>${g.categoria}</td>
+      <td>$${g.monto.toLocaleString()}</td>
+      <td><button class="btn btn-danger btn-sm" onclick="eliminarGasto(${g.id})">🗑️</button></td>
+    </tr>`).join('');
+}
+
+// ===== ESTADO DEL SUPERVISOR =====
+function renderSupervisorStatus() {
+  const div = document.getElementById('supervisorStatus');
+  if (!state.config.emailSupervisor) {
+    div.innerHTML = `<div class="warning-box">
+      ⚠️ <b>No hay email del supervisor configurado.</b> 
+      <a href="#" onclick="showTab('config', document.querySelectorAll('.tab')[5]);return false;" style="color:var(--primary)">
+        Configurar ahora →
+      </a>
+    </div>`;
+  } else {
+    div.innerHTML = `<div class="success-box">
+      ✅ Supervisor configurado: <b>${state.config.nombreSupervisor || 'Sin nombre'}</b> 
+      (${state.config.emailSupervisor})
+    </div>`;
+  }
+}
+
+// ===== REPORTE PARA EL SUPERVISOR =====
+function generarReporteSupervisor() {
+  const totalCuotas = state.cuotas.filter(c => !c.esAjuste).reduce((s,c)=>s+c.monto,0);
+  const totalGastos = state.gastos.reduce((s,g)=>s+g.monto,0);
+  const balance = totalCuotas - totalGastos;
+  const totalAdeudos = state.condominos.reduce((s,c)=>s+c.adeudo,0);
+  const mesActual = new Date().toISOString().slice(0,7);
+  const recaudadoMes = state.cuotas.filter(c => !c.esAjuste && c.fecha.startsWith(mesActual)).reduce((s,c)=>s+c.monto,0);
+  const gastosMes = state.gastos.filter(g => g.fecha.startsWith(mesActual)).reduce((s,g)=>s+g.monto,0);
+  
+  let reporte = `══════════════════════════════════════════
+  REPORTE COMPLETO PARA EL SUPERVISOR
+  ${state.config.nombre}
+  Generado: ${new Date().toLocaleString('es')}
+══════════════════════════════════════════
+
+RESUMEN EJECUTIVO
+--------------------------------------
+  Total de condominos:      ${state.condominos.length}
+  Cuota mensual actual:     $${state.config.cuota.toLocaleString()}
+  Total recaudado (hist.):  $${totalCuotas.toLocaleString()}
+  Total gastado (hist.):    $${totalGastos.toLocaleString()}
+  Balance general:          $${balance.toLocaleString()} ${balance>=0?'(OK)':'(DEFICIT)'}
+  Adeudos acumulados:       $${totalAdeudos.toLocaleString()}
+
+ESTADO DEL MES ACTUAL (${mesActual})
+--------------------------------------
+  Recaudado este mes:       $${recaudadoMes.toLocaleString()}
+  Gastos este mes:          $${gastosMes.toLocaleString()}
+  Balance del mes:          $${(recaudadoMes - gastosMes).toLocaleString()}
+
+ESTADO DE CUENTA POR CONDOMINO
+--------------------------------------`;
+  
+  state.condominos.forEach(c => {
+    const pagos = state.cuotas.filter(p => p.condominoId === c.id && !p.esAjuste);
+    const totalPagado = pagos.reduce((s,p)=>s+p.monto,0);
+    reporte += `
+  * ${c.unidad} - ${c.nombre}
+    Cuota mensual: $${state.config.cuota.toLocaleString()}
+    Adeudo actual: $${c.adeudo.toLocaleString()} ${c.adeudo>0?'(PENDIENTE)':'(AL DIA)'}
+    Total pagado:  $${totalPagado.toLocaleString()}
+    Email: ${c.email||'N/A'} | Tel: ${c.telefono||'N/A'}`;
+  });
+  
+  reporte += `
+
+GASTOS POR CATEGORIA
+--------------------------------------`;
+  const categorias = ['Mantenimiento','Limpieza','Seguridad','Servicios (agua/luz)','Reparaciones','Otros'];
+  let hayGastos = false;
+  categorias.forEach(cat => {
+    const total = state.gastos.filter(g=>g.categoria===cat).reduce((s,g)=>s+g.monto,0);
+    if (total > 0) { reporte += `\n  * ${cat}: $${total.toLocaleString()}`; hayGastos = true; }
+  });
+  if (!hayGastos) reporte += '\n  Sin gastos registrados';
+  
+  reporte += `
+
+ULTIMOS 10 PAGOS REGISTRADOS
+--------------------------------------`;
+  const ultimosPagos = [...state.cuotas].filter(c => !c.esAjuste).sort((a,b)=>b.fecha.localeCompare(a.fecha)).slice(0,10);
+  if (ultimosPagos.length) {
+    ultimosPagos.forEach(p => {
+      reporte += `\n  * ${p.fecha} | ${getNombreCondomino(p.condominoId)} | $${p.monto.toLocaleString()} ${p.notas?'| '+p.notas:''}`;
+    });
+  } else {
+    reporte += '\n  Sin pagos registrados';
+  }
+  
+  reporte += `
+
+ULTIMOS 10 GASTOS REGISTRADOS
+--------------------------------------`;
+  const ultimosGastos = [...state.gastos].sort((a,b)=>b.fecha.localeCompare(a.fecha)).slice(0,10);
+  if (ultimosGastos.length) {
+    ultimosGastos.forEach(g => {
+      reporte += `\n  * ${g.fecha} | ${g.concepto} | ${g.categoria} | $${g.monto.toLocaleString()}`;
+    });
+  } else {
+    reporte += '\n  Sin gastos registrados';
+  }
+  
+  reporte += `
+
+══════════════════════════════════════════
+Reporte generado por Administrador Virtual
+══════════════════════════════════════════`;
+  
+  return reporte;
+}
+
+function verReporteSupervisor() {
+  reporteSupervisorActual = generarReporteSupervisor();
+  const preview = document.getElementById('reporteSupervisorPreview');
+  preview.classList.remove('hidden');
+  preview.textContent = reporteSupervisorActual;
+  preview.scrollIntoView({behavior: 'smooth', block: 'nearest'});
+  showToast('✅ Reporte generado');
+}
+
+function copiarReporteSupervisor() {
+  if (!reporteSupervisorActual) reporteSupervisorActual = generarReporteSupervisor();
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(reporteSupervisorActual)
+      .then(() => showToast('📋 ¡Copiado! Ahora pégalo en tu correo o WhatsApp'))
+      .catch(() => copiarFallback());
+  } else {
+    copiarFallback();
+  }
+}
+
+function copiarFallback() {
+  const ta = document.createElement('textarea');
+  ta.value = reporteSupervisorActual;
+  ta.style.position = 'fixed';
+  ta.style.left = '-9999px';
+  document.body.appendChild(ta);
+  ta.select();
+  try {
+    document.execCommand('copy');
+    showToast('📋 ¡Copiado! Ahora pégalo en tu correo o WhatsApp');
+  } catch {
+    showToast('❌ No se pudo copiar. Selecciona el texto manualmente.', true);
+  }
+  document.body.removeChild(ta);
+}
+
+function descargarReporteSupervisor() {
+  if (!reporteSupervisorActual) reporteSupervisorActual = generarReporteSupervisor();
+  const fecha = new Date().toISOString().slice(0,10);
+  const blob = new Blob([reporteSupervisorActual], {type:'text/plain;charset=utf-8'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `Reporte_Supervisor_${state.config.nombre.replace(/\s/g,'_')}_${fecha}.txt`;
+  a.click();
+  showToast('📄 Archivo descargado. Adjúntalo a tu correo.');
+}
+
+function enviarReporteSupervisor() {
+  if (!state.config.emailSupervisor) {
+    showToast('⚠️ Configura el email del supervisor primero', true);
+    return;
+  }
+  if (!reporteSupervisorActual) reporteSupervisorActual = generarReporteSupervisor();
+  const subject = `Reporte completo - ${state.config.nombre} - ${new Date().toLocaleDateString('es')}`;
+  const bodyCorto = `Hola ${state.config.nombreSupervisor || 'Supervisor'},\n\n` +
+    `Adjunto el reporte completo del condominio ${state.config.nombre}.\n\n` +
+    `Si el reporte no aparece completo, usa el archivo TXT o copia el texto desde el sistema.\n\n` +
+    `---\n${reporteSupervisorActual.substring(0, 2000)}...`;
+  window.location.href = `mailto:${state.config.emailSupervisor}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(bodyCorto)}`;
+  showToast('📧 Se abrió tu cliente de correo');
+}
+
+// ===== REPORTE INDIVIDUAL =====
+let reporteActual = '';
+function generarReporte() {
+  const id = parseInt(document.getElementById('selectCondominoReporte').value);
+  if (!id) return alert('Selecciona un condómino');
+  const c = state.condominos.find(x => x.id === id);
+  const pagos = state.cuotas.filter(p => p.condominoId === id && !p.esAjuste);
+  const totalPagado = pagos.reduce((s,p)=>s+p.monto,0);
+  
+  reporteActual = `═══════════════════════════════════
+  ESTADO DE CUENTA
+  ${state.config.nombre}
+  Fecha: ${new Date().toLocaleDateString('es')}
+═══════════════════════════════════
+
+CONDOMINO: ${c.nombre}
+UNIDAD: ${c.unidad}
+
+-----------------------------------
+RESUMEN:
+  Cuota mensual:   $${state.config.cuota.toLocaleString()}
+  Total pagado:    $${totalPagado.toLocaleString()}
+  Adeudo actual:   $${c.adeudo.toLocaleString()} ${c.adeudo>0?'(PENDIENTE)':'(AL DIA)'}
+-----------------------------------
+
+HISTORIAL DE PAGOS:
+${pagos.length ? pagos.map(p => `* ${p.fecha} | $${p.monto.toLocaleString()} | ${p.mes||''} ${p.notas?'| '+p.notas:''}`).join('\n') : '  Sin pagos registrados'}
+
+═══════════════════════════════════
+Administrador Virtual`;
+  
+  document.getElementById('reportePreview').classList.remove('hidden');
+  document.getElementById('reportePreview').textContent = reporteActual;
+  showToast('✅ Reporte generado');
+}
+
+function copiarReporte() {
+  if (!reporteActual) return alert('Primero genera el reporte');
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(reporteActual)
+      .then(() => showToast('📋 ¡Copiado!'))
+      .catch(() => showToast('❌ No se pudo copiar', true));
+  } else {
+    const ta = document.createElement('textarea');
+    ta.value = reporteActual;
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand('copy');
+    document.body.removeChild(ta);
+    showToast('📋 ¡Copiado!');
+  }
+}
+
+function descargarReporte() {
+  if (!reporteActual) return alert('Primero genera el reporte');
+  const id = parseInt(document.getElementById('selectCondominoReporte').value);
+  const c = state.condominos.find(x => x.id === id);
+  const blob = new Blob([reporteActual], {type:'text/plain;charset=utf-8'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `Estado_Cuenta_${c.unidad}_${c.nombre.replace(/\s/g,'_')}.txt`;
+  a.click();
+  showToast('📄 Archivo descargado');
+}
+
+function enviarEmail() {
+  if (!reporteActual) return alert('Primero genera el reporte');
+  const id = parseInt(document.getElementById('selectCondominoReporte').value);
+  const c = state.condominos.find(x => x.id === id);
+  if (!c.email) return alert('El condómino no tiene email');
+  const subject = `Estado de cuenta - ${state.config.nombre}`;
+  window.location.href = `mailto:${c.email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(reporteActual)}`;
+}
+
+function enviarWhatsApp() {
+  if (!reporteActual) return alert('Primero genera el reporte');
+  const id = parseInt(document.getElementById('selectCondominoReporte').value);
+  const c = state.condominos.find(x => x.id === id);
+  if (!c.telefono) return alert('El condómino no tiene teléfono');
+  const tel = c.telefono.replace(/\D/g, '');
+  window.open(`https://wa.me/${tel}?text=${encodeURIComponent(reporteActual)}`, '_blank');
+}
+
+// ===== EXPORTAR =====
+function exportarJSON() {
+  const blob = new Blob([JSON.stringify(state, null, 2)], {type:'application/json'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `respaldo_${Date.now()}.json`;
+  a.click();
+  showToast('📤 Respaldo descargado');
+}
+function importarJSON(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = (ev) => {
+    try {
+      state = JSON.parse(ev.target.result);
+      state.condominos.forEach(c => { if (c.adeudo === undefined) c.adeudo = 0; });
+      if (!state.config.cuota || isNaN(state.config.cuota)) state.config.cuota = 1000;
+      saveState(); renderAll(); showToast('✅ Datos importados');
+    } catch { showToast('❌ Archivo inválido', true); }
+  };
+  reader.readAsText(file);
+}
+function exportarCSV() {
+  let csv = 'Tipo,Fecha,Concepto,Monto,Detalle\n';
+  state.cuotas.forEach(c => csv += `Cuota,${c.fecha},${getNombreCondomino(c.condominoId)},${c.monto},${(c.mes||'')+' '+(c.notas||'')}\n`);
+  state.gastos.forEach(g => csv += `Gasto,${g.fecha},${g.concepto},${g.monto},${g.categoria}\n`);
+  const blob = new Blob([csv], {type:'text/csv'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `condominio_${Date.now()}.csv`;
+  a.click();
+  showToast('📥 CSV descargado');
+}
+
+// ===== CONFIG =====
+function guardarConfig() {
+  const nuevaCuota = parseFloat(document.getElementById('configCuota').value);
+  const nuevoNombre = document.getElementById('configNombre').value;
+  
+  if (nuevoNombre) state.config.nombre = nuevoNombre;
+  
+  // VALIDACIÓN CLAVE DE LA CUOTA
+  if (!isNaN(nuevaCuota) && nuevaCuota >= 0) {
+    const cuotaAnterior = state.config.cuota;
+    state.config.cuota = nuevaCuota;
+    if (cuotaAnterior !== nuevaCuota) {
+      showToast(`💎 Cuota actualizada: $${cuotaAnterior.toLocaleString()} → $${nuevaCuota.toLocaleString()}`);
+    }
+  } else {
+    showToast('⚠️ Cuota inválida. Se mantiene el valor anterior.', true);
+  }
+  
+  state.config.emailSupervisor = document.getElementById('configSupervisor').value;
+  state.config.nombreSupervisor = document.getElementById('configNombreSupervisor').value;
+  const newPwd = document.getElementById('configPassword').value;
+  if (newPwd) state.config.password = newPwd;
+  
+  saveState(); 
+  renderAll();
+  
+  if (nuevaCuota === state.config.cuota && nuevaCuota !== parseFloat(document.getElementById('configCuota').value)) {
+    // Si hubo error, restaurar el valor mostrado
+    document.getElementById('configCuota').value = state.config.cuota;
+  }
+  
+  document.getElementById('configPassword').value = '';
+}
+
+function borrarTodo() {
+  if (!confirm('⚠️ ¿Borrar TODOS los datos? Esta acción no se puede deshacer.')) return;
+  if (!confirm('¿Estás completamente seguro?')) return;
+  localStorage.removeItem('adminCondominio');
+  location.reload();
+}
+
+// ===== INICIO =====
+loadState();
+const savedTheme = localStorage.getItem('theme') || 'light';
+document.documentElement.setAttribute('data-theme', savedTheme);
+</script>
+</body>
+</html>
